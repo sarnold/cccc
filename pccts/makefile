@@ -23,7 +23,7 @@ MANFILES=dlg/dlg.1 antlr/antlr.1
 #
 # 13 July 2015 - SLA
 # Updated to split out make targets (for cccc) and enable jobserver.
-# 
+#
 
 .PHONY : pccts dlg antlr sorcerer genmk pre welcome fini
 
@@ -43,9 +43,9 @@ welcome	:	pre
 	@echo "                        Featuring"
 	@echo "         ANTLR     -- ANother Tool for Language Recognition"
 	@echo "         DLG       -- DFA-based Lexical Analyzer Generator"
-	@echo "         SORCERER  -- Source-to-source translator (tree walker)" 
+	@echo "         SORCERER  -- Source-to-source translator (tree walker)"
 	@echo " "
-	@echo "                  http://www.antlr.org"	
+	@echo "                  http://www.antlr.org"
 	@echo " "
 	@echo "             Trouble reports to tmoog@polhode.com"
 	@echo "             Additional PCCTS 1.33 information at"
