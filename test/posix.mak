@@ -5,7 +5,7 @@ CP=cp
 RMDIR=rm -rf
 MV=mv
 ECHO=echo
-DIFF=diff
+DIFF=diff -u
 PATHSEP=/
 CCCC=../cccc/cccc
 

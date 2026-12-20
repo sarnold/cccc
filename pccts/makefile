@@ -78,6 +78,7 @@ clean:
 	(cd ./antlr; $(MAKE) -s clean)
 	(cd ./dlg; $(MAKE) -s clean)
 	(cd ./support/genmk; $(MAKE) -s clean)
+	rm -f $(BINDIR)/*
 
 scrub:
 	(cd ./antlr; $(MAKE) -s scrub)
