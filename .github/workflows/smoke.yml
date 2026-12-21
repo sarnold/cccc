@@ -16,10 +16,10 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-20.04, macos-11, windows-2019]
+        os: [ubuntu-24.04, macos-15-intel, windows-2025]
 
     steps:
-    - uses: actions/checkout@v3
+    - uses: actions/checkout@v5
 
     - name: Add 64-bit mingw-w64 to the PATH
       run: |
@@ -34,7 +34,7 @@ jobs:
       run: make test
 
   windows:
-    runs-on: windows-2019
+    runs-on: windows-2025
 
     steps:
     - uses: actions/checkout@v3

@@ -117,7 +117,7 @@ PCCTS_H=../h
 CC ?= gcc
 ANTLR = ../bin/antlr
 DLG = ../bin/dlg
-CPPFLAGS += -I. -I$(SET) -I$(PCCTS_H) -DUSER_ZZSYN
+CPPFLAGS += -I. -I$(SET) -I$(PCCTS_H) -DUSER_ZZSYN -D "ZZLEXBUFSIZE=65536"
 CFLAGS += -std=gnu89 -fno-strict-aliasing
 OBJ_EXT = o
 OUT_OBJ = -o

@@ -12,7 +12,7 @@ on:
       - '**.sh'
 
 jobs:
-  build:
+  compiler_matrix:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
 
@@ -20,50 +20,50 @@ jobs:
       fail-fast: false
       matrix:
 
-        name: [ 
-          windows-2019-cl,
-          windows-2019-mingw,
-          ubuntu-20.04-gcc,
-          ubuntu-20.04-clang,
-          macOS-11-clang,
-          macOS-11-gcc
+        name: [
+          windows-2025-cl,
+          windows-2025-mingw,
+          ubuntu-24.04-gcc,
+          ubuntu-24.04-clang,
+          macOS-15-clang,
+          macOS-15-gcc
         ]
 
         include:
-          - name: windows-2019-cl
-            os: windows-2019
+          - name: windows-2025-cl
+            os: windows-2025
             compiler: cl
 
-          - name: windows-2019-mingw
-            os: windows-2019
+          - name: windows-2025-mingw
+            os: windows-2025
             compiler: mingw-w64
 
-          - name: ubuntu-20.04-gcc
-            os: ubuntu-20.04
+          - name: ubuntu-24.04-gcc
+            os: ubuntu-24.04
             compiler: gcc
-            version: "10"
+            version: "12"
 
-          - name: ubuntu-20.04-clang
-            os: ubuntu-20.04
+          - name: ubuntu-24.04-clang
+            os: ubuntu-24.04
             compiler: clang
-            version: "10"
+            version: "18"
 
-          - name: macOS-11-clang
-            os: macOS-11
+          - name: macOS-15-clang
+            os: macOS-15-intel
             compiler: xcode
-            version: "12.4"
+            version: "16.4"
 
-          - name: macOS-11-gcc
-            os: macOS-11
+          - name: macOS-15-gcc
+            os: macOS-15-intel
             compiler: gcc
-            version: "10"
+            version: "13"
 
     steps:
       - uses: actions/checkout@v3
 
       - name: Install and setup MSYS2 mingw
         if: runner.os == 'Windows' && matrix.compiler == 'mingw-w64'
-        uses: msys2/setup-msys2@v2     
+        uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
           install: mingw-w64-x86_64-toolchain make gcc diffutils
@@ -101,7 +101,7 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           make
-      
+
       - name:  Install and setup MacOS packages
         if: runner.os == 'macOS'
         run: |
@@ -117,7 +117,7 @@ jobs:
           fi
 
       - name: Build and test MacOS clang
-        if: runner.os == 'MacOS' &&  matrix.compiler == 'xcode' 
+        if: runner.os == 'MacOS' &&  matrix.compiler == 'xcode'
         run: |
           make
 

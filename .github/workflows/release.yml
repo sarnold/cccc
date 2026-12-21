@@ -1,93 +1,67 @@
 name: Release
 
 on:
+  workflow_dispatch:
   push:
     # release on tag push
     tags:
       - '*'
 
+permissions:
+  contents: write
+
 jobs:
-  packaging:
-    name: ${{ matrix.name }}
-    runs-on: ubuntu-20.04
-
-    strategy:
-      fail-fast: false
-      matrix:
-        name: [ 
-          x64_buster,
-          x64_bullseye,
-          x64_bookworm
-        ]
-
-        include:
-          - name: x64_buster
-            dist: buster
-
-          - name: x64_bullseye
-            dist: bullseye
-
-          - name: x64_bookworm
-            dist: bookworm
-
-    steps:
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-
-      - name: Update debian changelog
-        run: |
-          sudo apt-get update
-          sudo apt-get install devscripts
-          debchange -v "`git describe --tags`-1${{ matrix.dist }}1" -b -M --distribution ${{ matrix.dist }} "ci build"
-
-      - name: Build deb packages
-        uses: jtdor/build-deb-action@v1
-        env:
-          DEB_BUILD_OPTIONS: noautodbgsym
-        with:
-          docker-image: "debian:${{ matrix.dist }}-slim"
-          buildpackage-opts: --build=binary --no-sign
-
-      - name: Upload deb files
-        uses: actions/upload-artifact@v3
-        with:
-          name: packages
-          path: ./debian/artifacts/*.deb
+  build_debs:
+    name: Build deb packages
+    permissions:
+      contents: read
+    uses: ./.github/workflows/debs.yml
 
   create_release:
     name: Create Release
-    needs: [packaging]
-    runs-on: ubuntu-20.04
+    needs: [build_debs]
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        shell: bash
 
     steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
       - name: Get version
         id: get_version
         run: |
           echo "VERSION=${GITHUB_REF/refs\/tags\//}" >> $GITHUB_ENV
           echo ${{ env.VERSION }}
 
-      - uses: actions/checkout@v3
-        with:
-          fetch-depth: 0
-
       # download all artifacts to project dir
-      - uses: actions/download-artifact@v3
+      - uses: actions/download-artifact@v5
+        with:
+          path: packages
+          pattern: cccc*
+          merge-multiple: true
+
+      - name: check artifacts
+        run: |
+          ls -l packages
 
       - name: Generate changes file
-        uses: sarnold/gitchangelog-action@v1
+        uses: sarnold/gitchangelog-action@915234f151ceffb7a8c4f76de77e4ae321087b8f  # v1.1.1
         with:
           github_token: ${{ secrets.GITHUB_TOKEN}}
 
-      - name: Create draft release
+      - name: Create release
         id: create_release
-        uses: softprops/action-gh-release@v1
+        uses: softprops/action-gh-release@3d0d9888cb7fd7b750713d6e236d1fcb99157228  # v3.0.2
+        if: github.ref_type == 'tag'
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tag_name: ${{ env.VERSION }}
           name: Release v${{ env.VERSION }}
-          body_path: CHANGES.md
+          generate_release_notes: true
           draft: false
           prerelease: false
           files: |

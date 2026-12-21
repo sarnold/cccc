@@ -16,7 +16,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-latest, windows-2019, macos-latest]
+        platform: [ubuntu-latest, windows-2025, macos-latest]
 
     runs-on: ${{ matrix.platform }}
 
@@ -34,7 +34,7 @@ jobs:
         uses: actions/cache@v3
         with:
           path: ~/conda_pkgs_dir
-          key: ${{matrix.os}}-conda-pkgs-${{hashFiles('**/conda/meta.yaml')}}
+          key: ${{matrix.os}}-conda-pkgs-${{hashFiles('conda/meta.yaml')}}
 
       - name: Get conda
         uses: conda-incubator/setup-miniconda@v2
