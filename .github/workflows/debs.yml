@@ -25,7 +25,7 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Get package version
+      - name: Get version from git
         id: git_ver
         run: |
           version=$(git describe --tags | sed -e "s|v||" -e "s|-g|+g|")
@@ -70,10 +70,13 @@ jobs:
           fetch-depth: 0
 
       - name: Install deps and update debian changelog
+        env:
+          VERSION: ${{ needs.get_version.outputs.version }}
         run: |
           sudo apt-get update
           sudo apt-get install devscripts
-          debchange -v ${{ needs.get_version.outputs.version }}-${{ matrix.dist }} -b -M --distribution ${{ matrix.dist }} "ci build"
+          debchange -v ${VERSION}-${{ matrix.dist }} -b -M --distribution ${{ matrix.dist }} "ci build"
+          ./release.sh
 
       - name: Build deb packages
         uses: jtdor/build-deb-action@v1
@@ -88,3 +91,14 @@ jobs:
         with:
           name: "cccc_${{ needs.get_version.outputs.version }}-${{ matrix.dist }}"
           path: ./debian/artifacts/*.deb
+
+      # download all artifacts to project/packages dir
+      - uses: actions/download-artifact@v7
+        with:
+          path: packages
+          pattern: cccc*
+          merge-multiple: true
+
+      - name: check artifacts
+        run: |
+          ls -l packages

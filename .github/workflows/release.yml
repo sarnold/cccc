@@ -61,7 +61,7 @@ jobs:
         with:
           tag_name: ${{ env.VERSION }}
           name: Release v${{ env.VERSION }}
-          generate_release_notes: true
+          body_path: CHANGES.md
           draft: false
           prerelease: false
           files: |

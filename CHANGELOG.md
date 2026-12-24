@@ -1,9 +1,57 @@
 # Changelog
 
 
-## 3.2.0 (2022-11-13)
+## 3.2.0-7-gc35be36
 
 ### Changes
+
+* Bump workflow runner and action versions, reuse some jobs. [Stephen L Arnold]
+
+  * switch workflows to macos-intel for better runner availability
+  * add missing bufsize define to antlr/dlg makefiles
+
+### Fixes
+
+* General cleanup in build and test workflow and readme. [Stephen L Arnold]
+
+  * update deprecated option in tox file, use unified diff in test
+  * update tox file to use shared environment plugin
+
+* Apply build flags fixes for newer compilers, minor cleanup. [Stephen L Arnold]
+
+  * set old C standard for compiling antlr and dlg in pccts tree
+
+* Address some items raised in issue #45. [Stephen L Arnold]
+
+### Other
+
+* Update build instructions for Windows. [Pavel P]
+
+* Fix build with ms VS2017+ [Pavel P]
+
+  Use [vswhere](https://github.com/microsoft/vswhere) that comes with Visual Studio 2017 version 15.2 and later to detect location of VS to be used for building cccc
+
+* Add dependency on PCCTS-generated files for compiling ccccmain. [Colin Watson]
+
+  The missing dependency was sometimes (on the order of one in four times
+  on my system) visible when using `make --shuffle` from GNU Make 4.4,
+  resulting in something like this:
+
+    ccccmain.cc:33:10: fatal error: CParser.h: No such file or directory
+       33 | #include "CParser.h"
+          |          ^~~~~~~~~~~
+    compilation terminated.
+
+  It's a bit awkward to handle the way that generating the Ada files is
+  disabled, but I tried to roughly match the way that `ADA_SPAWN_OBJ` and
+  `ADA_LANG_DEFINE` are commented out.
+
+
+## 3.2.0 (2022-11-14)
+
+### Changes
+
+* Prep for 3.2 release, update readme and changelog docs. [Stephen L Arnold]
 
 * Cleanup deb package workflow, make one artifact. [Stephen L Arnold]
 
