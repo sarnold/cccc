@@ -18,6 +18,24 @@ if not exist "%VCDIR%\bin\vcvars32.bat" goto no_vc
 
 call "%VCDIR%\bin\vcvars32.bat"
 :have_vc
+set arg1=%1
+
+if "%arg1%"=="--version" (
+   echo // This version built on %HOSTNAME% at %DATE% > cccc\cccc_ver.h
+   echo #define CCCC_VERSION %2 >> cccc\cccc_ver.h
+   echo #define CCCC_VERSION_STRING "%2" >> cccc\cccc_ver.h
+   set arg1=--clean
+)
+if "%arg1%"=="--installer" (
+   goto :buildInstaller
+)
+
+REM do not require clean for CI
+for %%d in ( pccts\dlg pccts\antlr cccc ) do (
+   if exist %%d\*.obj del %%d\*.obj
+   if exist %%d\*.exe del %%d\*.exe
+)
+if exist pccts\bin rmdir /s /q pccts\bin
 if not exist pccts\bin mkdir pccts\bin
 
 cd pccts\dlg

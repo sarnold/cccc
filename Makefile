@@ -32,10 +32,10 @@ GENSRC	= cccc/CLexer.cpp \
 
 .PHONY : all mini pccts cccc test version
 
+all : mini cccc test
+
 version :
 	./release.sh
-
-all : mini cccc test
 
 mini :
 	$(MAKE) DEBUG=$(DEBUG) -C pccts antlr dlg || exit $$?

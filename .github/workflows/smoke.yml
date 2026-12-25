@@ -6,8 +6,30 @@ on:
   pull_request:
 
 jobs:
-  build:
+  get_version:
+    name: Get version info
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.git_ver.outputs.version }}
 
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Get version from git
+        id: git_ver
+        run: |
+          version=$(git describe --tags | sed -e "s|v||" -e "s|-g|+g|")
+          echo "Version from git: ${version}"
+          echo "version=${version}" >> $GITHUB_OUTPUT
+
+  build:
     runs-on: ${{ matrix.os }}
     defaults:
       run:
@@ -35,14 +57,35 @@ jobs:
 
   windows:
     runs-on: windows-2025
+    needs: [get_version]
 
     steps:
-    - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
 
-    - name: Enable Developer Command Prompt
-      uses: ilammy/msvc-dev-cmd@v1
+      - name: Check github variables
+        env:
+          VERSION: ${{ needs.get_version.outputs.version }}
+        run: |
+          echo "Version from git: ${VERSION}"
+          sed -e "s|\.\.|\.|g" -e "s|CCCC_VERSION|${VERSION}|" w32installer/cccc.iss.nover > cccc.iss
+        shell: bash
 
-    - name: Build
-      run: |
-        .\build_msvc.bat --clean
-        .\cccc.exe
+      - name: Enable Developer Command Prompt
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x86
+
+      - name: Build
+        run: |
+          .\build_msvc.bat --version ${{ needs.get_version.outputs.version }}
+
+      - name: Compile .iss to .EXE Installer
+        uses: Minionguyjpro/Inno-Setup-Action@v1.3.0
+        with:
+          path: cccc.iss
+
+      - name: Upload Win32 installer exe
+        uses: actions/upload-artifact@v7
+        with:
+          name: "cccc_${{ needs.get_version.outputs.version }}-x86-setup.exe"
+          path: .\Output\CCCC_SETUP.exe
