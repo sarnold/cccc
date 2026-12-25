@@ -9,7 +9,7 @@ LD ?= g++
 # This distribution is a compilation of code, some of which comes from
 # different sources, some of which builds different (e.g. Win32 DLL) kinds
 # of targets.
-# I would like to make it less inconsistent, but the first stage is to make 
+# I would like to make it less inconsistent, but the first stage is to make
 # it work...
 
 DOX	= doxygen
@@ -30,7 +30,10 @@ GENSRC	= cccc/CLexer.cpp \
           cccc/java.cpp \
           cccc/parser.dlg
 
-.PHONY : all mini pccts cccc test
+.PHONY : all mini pccts cccc test version
+
+version :
+	./release.sh
 
 all : mini cccc test
 
@@ -40,7 +43,7 @@ mini :
 pccts :
 	$(MAKE) DEBUG=$(DEBUG) -C pccts $@ || exit $$?
 
-cccc :	mini
+cccc :	mini version
 	$(MAKE) DEBUG=$(DEBUG) -C cccc -f posixgcc.mak $@ || exit $$?
 
 .NOTPARALLEL:	cccc test
@@ -71,7 +74,7 @@ docs :	Doxyfile.html_cfg $(CCCCSRC) $(DOCS)/.keep_dir
 	@echo "API docs now in $(DOCS)/html"
 
 clean	:
-	rm -rf cccc/*.o cccc/cccc $(GENSRC) pccts/bin/*
+	rm -rf cccc/*.o cccc/cccc $(GENSRC) pccts/bin/* cccc/cccc_ver.h
 
 reallyclean : clean
 	rm -rf ccccout/* doxygen/html test/.cccc $(TESTOBJ)
