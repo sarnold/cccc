@@ -1,7 +1,7 @@
 name: ci
 
 on:
-  workflow_dispatch:
+  # workflow_dispatch:
   pull_request:
   push:
     branches:
@@ -12,9 +12,33 @@ on:
       - '**.sh'
 
 jobs:
+  get_version:
+    name: Get version info
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.git_ver.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Get version from git
+        id: git_ver
+        run: |
+          version=$(git describe --tags | sed -e "s|v||" -e "s|-g|+g|")
+          echo "Version from git: ${version}"
+          echo "version=${version}" >> $GITHUB_OUTPUT
+
   compiler_matrix:
     name: ${{ matrix.name }}
     runs-on: ${{ matrix.os }}
+    needs: [get_version]
 
     strategy:
       fail-fast: false
@@ -59,13 +83,14 @@ jobs:
             version: "13"
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
 
       - name: Install and setup MSYS2 mingw
         if: runner.os == 'Windows' && matrix.compiler == 'mingw-w64'
         uses: msys2/setup-msys2@v2
         with:
           msystem: MINGW64
+          suppress-deprecation-warnings: msystem-mingw64
           install: mingw-w64-x86_64-toolchain make gcc diffutils
 
       - name: Build and test windows mingw
@@ -73,15 +98,17 @@ jobs:
         shell: msys2 {0}
         run: |
           make
+        env:
+          VERSION: ${{ needs.get_version.outputs.version }}
 
       - name: Install and setup msvc prompt
-        if: runner.os == 'Windows'
+        if: runner.os == 'Windows' &&  matrix.compiler == 'cl'
         uses: ilammy/msvc-dev-cmd@v1
 
       - name: Build and test windows MSVC
         if: runner.os == 'Windows' &&  matrix.compiler == 'cl'
         run: |
-          .\build_msvc.bat --clean
+          .\build_msvc.bat --version ${{ needs.get_version.outputs.version }}
 
       - name:  Install and setup Linux packages
         if: runner.os == 'Linux'

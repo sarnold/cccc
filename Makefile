@@ -30,12 +30,23 @@ GENSRC	= cccc/CLexer.cpp \
           cccc/java.cpp \
           cccc/parser.dlg
 
+DATE = $(shell date +%Y%m%d-%H%M%S)
+UNAME_M = $(shell uname -m)
+
+ifdef VERSION
+  RELEASE_VERSION := $(VERSION)
+else
+  RELEASE_VERSION := $(shell git describe --tags --always | sed -e "s|v||" -e "s|-g|+g|")
+endif
+
 .PHONY : all mini pccts cccc test version
 
-version :
-	./release.sh
+all : mini version cccc test
 
-all : mini cccc test
+version :
+	echo "// This version built on $(UNAME_M) at $(DATE)" > cccc/cccc_ver.h
+	echo "#define CCCC_VERSION $(RELEASE_VERSION)" >> cccc/cccc_ver.h
+	echo "#define CCCC_VERSION_STRING \"$(RELEASE_VERSION)\"" >> cccc/cccc_ver.h
 
 mini :
 	$(MAKE) DEBUG=$(DEBUG) -C pccts antlr dlg || exit $$?

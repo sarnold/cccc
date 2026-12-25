@@ -54,9 +54,9 @@ Source: "..\*.txt"; DestDir: "{app}\src"
 
 ; Sadly, the DevStudio add-in can't be built under the free compiler
 ;Source: "..\vcaddin\release\CcccDevStudioAddIn.dll"; DestDir: "{app}"
-Source: "..\readme.txt"; DestDir: "{app}"
-Source: "..\changes.txt"; DestDir: "{app}"
-Source: "..\cccc\COPYING"; DestDir: "{app}"
+Source: "..\README.md"; DestDir: "{app}"
+Source: "..\CHANGELOG.md"; DestDir: "{app}"
+Source: "..\LICENSE"; DestDir: "{app}"
 Source: "..\build_w32vc.bat"; DestDir: "{app}\src"
 Source: "..\build_w32vct2003.bat"; DestDir: "{app}\src"
 Source: "..\ccccdist.dsw"; DestDir: "{app}\src"

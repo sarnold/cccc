@@ -1,12 +1,15 @@
 @rem bld.bat (build_msvc.bat for conda)
-setlocal EnableDelayedExpansion
-echo on
+@echo off
+setlocal enabledelayedexpansion
 
 rem This file builds and tests CCCC under Microsoft Visual C++ Toolkit 2003
 rem (distributed freely by Microsoft).
 rem This platform is distributed freely by Microsoft, but does not contain
 rem an implementation of 'make', hence all of the build logic is contained
 rem within this script.
+
+set "target_platform=x86"
+set "BITS=32"
 
 REM use github windows ci env vars
 set CL_EXE="cl.exe"
@@ -15,16 +18,16 @@ set LINK_EXE="link.exe"
 set LINK_ARGS=-libpath:"%LIBPATH%" -subsystem:console
 
 REM for conda install
-set "BIN_DIR=%PREFIX%\\bin"
+set BIN_DIR="%PREFIX%"\\bin
 
 set arg1=%1
 
-if "%arg1%"=="--version" (
-   echo // This version built on %HOSTNAME% at %DATE% > cccc\cccc_ver.h
-   echo #define CCCC_VERSION %2 >> cccc\cccc_ver.h
-   echo #define CCCC_VERSION_STRING "%2" >> cccc\cccc_ver.h
-   set arg1=--clean
+if not %VERSION%==? (
+    echo // This version built on %HOSTNAME% at %DATE% > cccc\cccc_ver.h
+    echo #define CCCC_VERSION %VERSION% >> cccc\cccc_ver.h
+    echo #define CCCC_VERSION_STRING "%VERSION%" >> cccc\cccc_ver.h
 )
+
 if "%arg1%"=="--installer" (
    goto :buildInstaller
 )
@@ -43,7 +46,7 @@ cd pccts\dlg
 
 set C_SOURCES=automata.c dlg_a.c dlg_p.c err.c main.c output.c relabel.c support.c
 set C_SOURCES=%C_SOURCES% ..\support\set\set.c
-set CL_ARGS=%CL_ARGS% -I ..\h -I ..\support\set  -D "USER_ZZSYN" -D "PC" -D "ZZLEXBUFSIZE=65536"  /D "LONGFILENAMES" /W3 
+set CL_ARGS=%CL_ARGS% -I ..\h -I ..\support\set  -D "USER_ZZSYN" -D "PC" -D "ZZLEXBUFSIZE=65536"  /D "LONGFILENAMES" /W3
 for %%f in ( %C_SOURCES% ) do (
    %CL_EXE% %CL_ARGS% %%f
 )
@@ -60,7 +63,7 @@ set C_SOURCES=antlr.c bits.c build.c dumpcycles.c dumpnode.c egman.c err.c
 set C_SOURCES=%C_SOURCES% fcache.c fset.c fset2.c gen.c globals.c hash.c
 set C_SOURCES=%C_SOURCES% lex.c main.c misc.c mrhoist.c pred.c scan.c
 set C_SOURCES=%C_SOURCES% ..\support\set\set.c
-set CL_ARGS=%CL_ARGS% -I ..\h -I ..\support\set  -D "USER_ZZSYN" -D "PC" -D "ZZLEXBUFSIZE=65536"  /D "LONGFILENAMES" /W3 
+set CL_ARGS=%CL_ARGS% -I ..\h -I ..\support\set  -D "USER_ZZSYN" -D "PC" -D "ZZLEXBUFSIZE=65536"  /D "LONGFILENAMES" /W3
 for %%f in ( %C_SOURCES% ) do (
    %CL_EXE% %CL_ARGS% %%f
 )
@@ -74,8 +77,8 @@ endlocal
 setlocal
 cd cccc
 if exist *.cpp del *.cpp
-set AFLAGS=-CC -k 2 -gd -ge -rl 5000 -w1 -e3 
-set DFLAGS=-C2 -CC 
+set AFLAGS=-CC -k 2 -gd -ge -rl 5000 -w1 -e3
+set DFLAGS=-C2 -CC
 ..\pccts\bin\antlr.exe %AFLAGS% -ft Ctokens.h cccc.g
 ..\pccts\bin\dlg.exe %DFLAGS% -cl CLexer parser.dlg
 ..\pccts\bin\antlr.exe %AFLAGS% -ft Jtokens.h java.g
@@ -84,11 +87,11 @@ set DFLAGS=-C2 -CC
 set CC_SOURCES=ccccmain cccc_db cccc_ext cccc_htm
 set CC_SOURCES=%CC_SOURCES% cccc_itm cccc_mem cccc_met cccc_mod
 set CC_SOURCES=%CC_SOURCES% cccc_new cccc_opt cccc_prj cccc_rec
-set CC_SOURCES=%CC_SOURCES% cccc_tbl cccc_tok cccc_tpl cccc_use 
+set CC_SOURCES=%CC_SOURCES% cccc_tbl cccc_tok cccc_tpl cccc_use
 set CC_SOURCES=%CC_SOURCES% cccc_utl cccc_xml
 set CPP_SOURCES=cccc CLexer CParser java JLexer JParser
 set A_SOURCES=..\pccts\h\AParser ..\pccts\h\DLexerBase ..\pccts\h\ATokenBuffer
-set CL_ARGS=-nologo -I ..\pccts\h -D CC_INCLUDED -D JAVA_INCLUDED -D CCCC_CONF_W32VC %CL_ARGS% 
+set CL_ARGS=-nologo -I ..\pccts\h -D CC_INCLUDED -D JAVA_INCLUDED -D CCCC_CONF_W32VC %CL_ARGS%
 for %%f in ( %CC_SOURCES% ) do (
    if not exist %%f.obj (
       %CL_EXE% %CL_ARGS% %%f.cc
@@ -101,7 +104,7 @@ for %%f in ( %CPP_SOURCES% ) do (
    )
 )
 for %%f in ( %A_SOURCES% ) do (
-   rem The ANLTR source files do not change => if an .obj file exists we can preserve 
+   rem The ANLTR source files do not change => if an .obj file exists we can preserve
    rem it.
    if not exist %%f.obj (
       %CL_EXE% %CL_ARGS% %%f.cpp
@@ -146,7 +149,7 @@ endlocal
 REM install snippet for conda
 REM if "%CONDA_BUILD%"=="1" generates syntax error
 mkdir "%BIN_DIR%"
-copy /Y cccc.exe "%BIN_DIR%"
+copy cccc.exe "%BIN_DIR%"
 
 
 rem The visual C++ addin can't be built using MS Visual C++ Toolkit 2003
@@ -167,11 +170,13 @@ endlocal
 
 :buildInstaller
 setlocal
+if not exist "c:\Program Files\My Inno Setup Extensions\iscc.exe" goto :end
 cd w32installer
-set CL_CPP_ARGS=/FI ..\cccc\cccc_ver.h /EP 
+set CL_CPP_ARGS=/FI ..\cccc\cccc_ver.h /EP
 %CL_EXE% %CL_CPP_ARGS% cccc.iss.nover > cccc.iss
 "c:\Program Files\My Inno Setup Extensions\iscc.exe" cccc.iss
 copy output\CCCC_SETUP.exe ..
+endlocal
 goto :end
 
 
@@ -188,8 +193,4 @@ goto :end
 
 
 :end
-
-
-
-
 

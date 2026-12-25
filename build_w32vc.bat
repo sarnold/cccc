@@ -18,6 +18,19 @@ if not exist "%VCDIR%\bin\vcvars32.bat" goto no_vc
 
 call "%VCDIR%\bin\vcvars32.bat"
 :have_vc
+
+if not %VERSION%==? (
+    echo // This version built on %HOSTNAME% at %DATE% > cccc\cccc_ver.h
+    echo #define CCCC_VERSION %VERSION% >> cccc\cccc_ver.h
+    echo #define CCCC_VERSION_STRING "%VERSION%" >> cccc\cccc_ver.h
+)
+
+REM do not require clean for CI
+for %%d in ( pccts\dlg pccts\antlr cccc ) do (
+   if exist %%d\*.obj del %%d\*.obj
+   if exist %%d\*.exe del %%d\*.exe
+)
+if exist pccts\bin rmdir /s /q pccts\bin
 if not exist pccts\bin mkdir pccts\bin
 
 cd pccts\dlg
