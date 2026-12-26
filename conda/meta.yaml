@@ -1,15 +1,12 @@
-{% set name = "cccc" %}
-{% set version = "3.1.6" %}
-
 package:
-  name: {{ name|lower }}
-  version: {{ version }}
+  name: cccc
+  version: {{ environ.get('GIT_DESCRIBE_TAG', 'failed') }}
 
 source:
   path: ..
 
 build:
-  number: 0
+  number: {{ environ.get('GIT_DESCRIBE_NUMBER', 0) }}
 
 requirements:
   build:

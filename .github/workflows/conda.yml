@@ -11,48 +11,71 @@ on:
       - '**.rst'
       - '**.sh'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
   build:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-latest, windows-2019, macos-latest]
-
-    runs-on: ${{ matrix.platform }}
-
+        os: [ubuntu-24.04, macos-15-intel, windows-2025]
+        conda-solver: ['libmamba']
+        python-version: ['3.10']
+    runs-on: ${{ matrix.os }}
+    permissions:
+      contents: read
+    env:
+      OS: ${{ matrix.os }}
+      PYTHON: ${{ matrix.python-version }}
+      PYTHONIOENCODING: utf-8
     # The setup-miniconda action needs this to activate miniconda
     defaults:
       run:
         shell: "bash -l {0}"
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
       - name: Cache conda
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: ~/conda_pkgs_dir
-          key: ${{matrix.os}}-conda-pkgs-${{hashFiles('**/conda/meta.yaml')}}
+          key: ${{matrix.os}}-conda-pkgs-${{hashFiles('conda/meta.yaml')}}
 
       - name: Get conda
-        uses: conda-incubator/setup-miniconda@v2
+        uses: conda-incubator/setup-miniconda@v4
         with:
-          python-version: 3.9
+          # auto-update-conda: true
+          activate-environment: testme
+          python-version: ${{ matrix.python-version }}
+          # miniforge-version: latest
           channels: conda-forge
-          channel-priority: strict
+          conda-remove-defaults: 'true'
+          conda-solver: ${{ matrix.conda-solver }}
+          channel-priority: true
+          show-channel-urls: true
           use-only-tar-bz2: true
-          auto-activate-base: true
 
       - name: Prepare
         run: conda install conda-build conda-verify
 
       - name: Build and test
-        run: conda build conda/
+        run: conda-build conda/
 
       - name: Install
         run: conda install -c ${CONDA_PREFIX}/conda-bld/ cccc
+
+      - name: Conda info
+        run: conda info
 
       - name: Test install (posix)
         if: runner.os != 'Windows'
