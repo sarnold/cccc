@@ -83,7 +83,7 @@ jobs:
           .\build_msvc.bat --version ${{ needs.get_version.outputs.version }}
 
       - name: Compile .iss to .EXE Installer
-        uses: Minionguyjpro/Inno-Setup-Action@v1.3.0
+        uses: Minionguyjpro/Inno-Setup-Action@v1.3.1
         with:
           path: cccc.iss
 
