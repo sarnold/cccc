@@ -48,7 +48,7 @@ jobs:
           ls -l packages
 
       - name: Generate changes file
-        uses: sarnold/gitchangelog-action@915234f151ceffb7a8c4f76de77e4ae321087b8f  # v1.1.1
+        uses: sarnold/gitchangelog-action@6bc7b8dab7457627adb8aceab87d8f70c85f6e0f  # v1.1.3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN}}
 
