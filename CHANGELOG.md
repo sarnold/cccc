@@ -1,29 +1,21 @@
 # Changelog
 
 
-## 3.2.0-7-gc35be36
+## 3.2.1 (2027-01-02)
 
 ### Changes
 
-* Bump workflow runner and action versions, reuse some jobs. [Stephen L Arnold]
-
-  * switch workflows to macos-intel for better runner availability
-  * add missing bufsize define to antlr/dlg makefiles
+* Update gitchangelog config and (re)generate changelog file. [Stephen L Arnold]
 
 ### Fixes
-
-* General cleanup in build and test workflow and readme. [Stephen L Arnold]
-
-  * update deprecated option in tox file, use unified diff in test
-  * update tox file to use shared environment plugin
-
-* Apply build flags fixes for newer compilers, minor cleanup. [Stephen L Arnold]
-
-  * set old C standard for compiling antlr and dlg in pccts tree
 
 * Address some items raised in issue #45. [Stephen L Arnold]
 
 ### Other
+
+* Merge pull request #49 from sarnold/initial-cleanup. [Steve Arnold]
+
+  refurbishing updates
 
 * Update build instructions for Windows. [Pavel P]
 
@@ -53,27 +45,9 @@
 
 * Prep for 3.2 release, update readme and changelog docs. [Stephen L Arnold]
 
-* Cleanup deb package workflow, make one artifact. [Stephen L Arnold]
-
-  * add deb packaging to release workflow
-
-* Fix debian rules file, update tox default CC var. [Stephen L Arnold]
-
-  * debian package flags conflict with top-level makefile, cleanup
-    clean override
-  * cleanup typo and macos versions in workflows
-
 * Use gitchangelog, replace old tool cfg, update tox file. [Stephen L Arnold]
 
   * fix typo in new workflow
-
-* Workflow and makefile cleanup, add simple tox file. [Stephen L Arnold]
-
-  * add local include path for https://bugs.gentoo.org/880613
-    and rename top-level makefile for this_cli
-  * update workflow actions and add simple release workflow,
-    test deb package action in a new workflow
-  * add basic tox.ini file !wip
 
 ### Fixes
 
