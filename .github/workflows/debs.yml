@@ -1,45 +1,82 @@
 name: Debian packages
 
 on:
-  push:
-    branches: [ master ]
-  pull_request:
   workflow_dispatch:
+  workflow_call:
+  pull_request:
+  push:
+    branches:
+      - master
 
 jobs:
-  build-debs:
+  get_version:
+    name: Get version info
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.git_ver.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Get version from git
+        id: git_ver
+        run: |
+          version=$(git describe --tags | sed -e "s|v||" -e "s|-g|+g|")
+          echo "Version from git: ${version}"
+          echo "version=${version}" >> $GITHUB_OUTPUT
+
+  build_debs:
     name: ${{ matrix.name }}
-    runs-on: ubuntu-20.04
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    needs: [get_version]
 
     strategy:
       fail-fast: false
       matrix:
-        name: [ 
-          x64_buster,
-          x64_bullseye,
-          x64_bookworm
+        name: [
+          x64_bookworm,
+          x64_trixie,
+          x64_sid,
         ]
 
         include:
-          - name: x64_buster
-            dist: buster
-
-          - name: x64_bullseye
-            dist: bullseye
-
           - name: x64_bookworm
             dist: bookworm
 
+          - name: x64_trixie
+            dist: trixie
+
+          - name: x64_sid
+            dist: sid
+
     steps:
-      - uses: actions/checkout@v3
+      - name: Check github variables
+        env:
+          VERSION: ${{ needs.get_version.outputs.version }}
+        run: |
+          echo "Package version from git: ${VERSION}"
+
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
 
-      - name: Update debian changelog
+      - name: Install deps and update debian changelog
+        env:
+          VERSION: ${{ needs.get_version.outputs.version }}
         run: |
           sudo apt-get update
           sudo apt-get install devscripts
-          debchange -v "`git describe --tags`-${{ matrix.dist }}" -b -M --distribution ${{ matrix.dist }} "ci build"
+          debchange -v ${VERSION}-${{ matrix.dist }} -b -M --distribution ${{ matrix.dist }} "ci build"
+          ./release.sh
 
       - name: Build deb packages
         uses: jtdor/build-deb-action@v1
@@ -50,7 +87,18 @@ jobs:
           buildpackage-opts: --build=binary --no-sign
 
       - name: Upload deb files
-        uses: actions/upload-artifact@v3
+        uses: actions/upload-artifact@v7
         with:
-          name: "deb-packages"
+          name: "cccc_${{ needs.get_version.outputs.version }}-${{ matrix.dist }}"
           path: ./debian/artifacts/*.deb
+
+      # download all artifacts to project/packages dir
+      - uses: actions/download-artifact@v7
+        with:
+          path: packages
+          pattern: cccc*
+          merge-multiple: true
+
+      - name: check artifacts
+        run: |
+          ls -l packages

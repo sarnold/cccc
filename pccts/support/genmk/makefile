@@ -8,6 +8,7 @@ OBJ=genmk.o
 # Define PC if you use a PC OS (changes directory symbol and object file extension)
 # see pccts/h/pcctscfg.h
 # CFLAGS=-I../../h -DPC
+CFLAGS += -std=gnu89 -fno-strict-aliasing
 
 IFLAGS = -I../../h
 CC ?= cc

@@ -11,53 +11,109 @@ on:
       - '**.rst'
       - '**.sh'
 
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}-${{ github.event_name }}
+  cancel-in-progress: true
+
 jobs:
-  build:
+  get_version:
+    name: Get version info
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    defaults:
+      run:
+        shell: bash
+    outputs:
+      version: ${{ steps.git_ver.outputs.version }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Get version from git
+        id: git_ver
+        run: |
+          version=$(git describe --tags | sed -e "s|v||" -e "s|-g|+g|")
+          echo "Version from git: ${version}"
+          echo "version=${version}" >> $GITHUB_OUTPUT
+
+  conda_build:
     strategy:
       fail-fast: false
       matrix:
-        platform: [ubuntu-latest, windows-2019, macos-latest]
-
+        platform: [ubuntu-24.04, macos-15-intel, windows-2025]
+        conda-solver: ["libmamba"]
+        python-version: ["3.11"]
     runs-on: ${{ matrix.platform }}
-
+    needs: [get_version]
+    permissions:
+      contents: read
     # The setup-miniconda action needs this to activate miniconda
     defaults:
       run:
         shell: "bash -l {0}"
 
     steps:
-      - uses: actions/checkout@v3
+      - uses: actions/checkout@v5
         with:
           fetch-depth: 0
 
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
       - name: Cache conda
-        uses: actions/cache@v3
+        uses: actions/cache@v5
         with:
           path: ~/conda_pkgs_dir
-          key: ${{matrix.os}}-conda-pkgs-${{hashFiles('**/conda/meta.yaml')}}
+          key: ${{matrix.platform}}-conda-pkgs-${{hashFiles('conda/meta.yaml')}}
 
       - name: Get conda
-        uses: conda-incubator/setup-miniconda@v2
+        uses: conda-incubator/setup-miniconda@v4
         with:
-          python-version: 3.9
+          auto-update-conda: true
+          python-version: ${{ matrix.python-version }}
           channels: conda-forge
-          channel-priority: strict
-          use-only-tar-bz2: true
-          auto-activate-base: true
+          conda-remove-defaults: "true"
+          conda-solver: ${{ matrix.conda-solver }}
+          channel-priority: true
+          show-channel-urls: true
 
       - name: Prepare
-        run: conda install conda-build conda-verify
+        run: conda install conda-build
+
+      - name: Checking Miniconda Environment
+        shell: bash -el {0}
+        run: |
+          conda activate test
+          conda info
+          conda list
+          conda config --show-sources
+          conda config --show
+          printenv | sort
 
       - name: Build and test
-        run: conda build conda/
+        env:
+          VERSION: ${{ needs.get_version.outputs.version }}
+        run: |
+          conda-build conda/
 
       - name: Install
-        run: conda install -c ${CONDA_PREFIX}/conda-bld/ cccc
+        run: |
+          conda install -c ${CONDA_PREFIX}/conda-bld/ cccc
+          conda list
+          find ${CONDA_PREFIX}/bin
+          find ${PREFIX}/bin
 
       - name: Test install (posix)
         if: runner.os != 'Windows'
-        run: cccc
+        run: |
+          cccc --version
 
       - name: Test install (windows)
         if: runner.os == 'Windows'
-        run: cccc.exe
+        run: |
+          cccc.exe --version
